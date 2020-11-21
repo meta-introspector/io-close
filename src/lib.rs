@@ -14,7 +14,7 @@
 //! Using [`Close`] enables the handling of I/O errors which might
 //! otherwise be ignored during drop.
 //!
-//! # BufWriter Example
+//! # BufWriter example
 //!
 //! ```
 //! use std::io::{BufWriter, Result, Write};
