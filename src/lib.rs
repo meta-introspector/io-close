@@ -1,16 +1,15 @@
-//! Provides an extension trait ([`Close`]) for closing I/O related
-//! types containing a resource which may return an error when closed.
+//! An extension trait ([`Close`]) for closing I/O related types such as
+//! [`File`](std::fs::File) and [`BufWriter`](std::io::BufWriter).
+//! Specifically it is for types containing a resource handle which,
+//! when closed, may return an error.
 //!
 //! Provided implementations are for standard library types which
-//! implement or contain types which implement:
+//! implement (or contain types which implement):
 //!
 //! - [`IntoRawFd`](https://doc.rust-lang.org/nightly/std/os/unix/io/trait.IntoRawFd.html) (Unix)
 //!
 //! - [`IntoRawHandle`](https://doc.rust-lang.org/nightly/std/os/windows/io/trait.IntoRawHandle.html) or
 //!   [`IntoRawSocket`](https://doc.rust-lang.org/nightly/std/os/windows/io/trait.IntoRawSocket.html) (Windows).
-//!
-//! such as [`File`](std::fs::File) and
-//! [`BufWriter`](std::io::BufWriter).
 //!
 //! Using [`Close`] enables the handling of I/O errors which might
 //! otherwise be ignored during drop.
@@ -45,11 +44,11 @@ extern "system" {
 }
 
 /// An extension trait for closing I/O related types containing a
-/// resource which may return an error when closed.
+/// resource handle which, when closed, may return an error.
 pub trait Close {
-    /// Consumes and closes an I/O related type and its containing
-    /// resource (such as a file descriptor). If any I/O errors occur,
-    /// the first such error is returned.
+    /// Consumes and closes an I/O related type and its contained
+    /// resource handle (such as a file descriptor). If any I/O errors
+    /// occur, the first such error is returned.
     fn close(self) -> Result<()>;
 }
 
