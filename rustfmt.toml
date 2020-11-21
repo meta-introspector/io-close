@@ -1,2 +1,4 @@
+version = "Two"
+use_small_heuristics = "Max"
+edition = "2018"
 max_width = 79
-use_small_heuristics = "max"
