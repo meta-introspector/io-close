@@ -11,7 +11,7 @@
 //! `close` allows dealing with I/O errors which might otherwise be
 //! ignored during drop.
 
-use std::io::{Error, Result};
+use std::io::{BufReader, BufWriter, Error, Read, Result, Write};
 #[cfg(unix)]
 use std::os::unix::io::IntoRawFd;
 #[cfg(windows)]
@@ -96,3 +96,15 @@ windows_impl_close_raw_handle!(std::thread::JoinHandle<T>, T);
 windows_impl_close_raw_socket!(std::net::TcpListener);
 windows_impl_close_raw_socket!(std::net::TcpStream);
 windows_impl_close_raw_socket!(std::net::UdpSocket);
+
+impl<R: Read + Close> Close for BufReader<R> {
+    fn close(self) -> Result<()> {
+        self.into_inner().close()
+    }
+}
+
+impl<W: Write + Close> Close for BufWriter<W> {
+    fn close(self) -> Result<()> {
+        self.into_inner()?.close()
+    }
+}
