@@ -30,13 +30,13 @@
 //! ```
 
 use std::io::{BufReader, BufWriter, Error, Read, Result, Write};
-#[cfg(unix)]
-use std::os::unix::io::IntoRawFd;
 #[cfg(windows)]
 use std::os::windows::{
     io::{IntoRawHandle, IntoRawSocket},
     raw::SOCKET,
 };
+#[cfg(unix)]
+use std::{io::ErrorKind, os::unix::io::IntoRawFd};
 #[cfg(windows)]
 extern "system" {
     fn closesocket(socket: SOCKET) -> libc::c_int;
@@ -55,12 +55,19 @@ pub trait Close {
 macro_rules! unix_impl_close_raw_fd {
     ($ty:ty $(,$ty_param:ident)*) => {
         #[cfg(unix)]
-        /// Consumes and closes a type containing a raw file descriptor.
         impl<$($ty_param),*> Close for $ty {
+            /// Consumes and closes a type containing a raw file descriptor.
             fn close(self) -> Result<()> {
                 let fd = self.into_raw_fd();
                 let ret = unsafe { libc::close(fd) };
-                if ret == 0 { Ok(()) } else { Err(Error::last_os_error()) }
+                if ret == 0 {
+                    Ok(())
+                } else {
+                    match Error::last_os_error() {
+                        e if e.kind() == ErrorKind::Interrupted => Ok(()),
+                        e => Err(e),
+                    }
+                }
             }
         }
     };
@@ -69,8 +76,8 @@ macro_rules! unix_impl_close_raw_fd {
 macro_rules! windows_impl_close_raw_handle {
     ($ty:ty $(,$ty_param:ident)*) => {
         #[cfg(windows)]
-        /// Consumes and closes a type containing a raw handle.
         impl<$($ty_param),*> Close for $ty {
+            /// Consumes and closes a type containing a raw handle.
             fn close(self) -> Result<()> {
                 let handle = self.into_raw_handle();
                 let ret = unsafe { kernel32::CloseHandle(handle) };
