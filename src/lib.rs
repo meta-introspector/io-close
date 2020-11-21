@@ -1,4 +1,4 @@
-//! This crate provides an extension trait, [`Close`], which adds a
+//! Provides an extension trait, [`Close`], which adds a
 //! [`close`](Close::close) method to standard library I/O related types
 //! such as [`File`](std::fs::File) and
 //! [`BufWriter`](std::io::BufWriter).
@@ -106,14 +106,16 @@ windows_impl_close_raw_socket!(std::net::TcpStream);
 windows_impl_close_raw_socket!(std::net::UdpSocket);
 
 impl<R: Read + Close> Close for BufReader<R> {
-    /// Consumes and closes a [`BufReader`](std::io::BufReader).
+    /// Consumes and closes a [`BufReader`](std::io::BufReader), and its
+    /// contained [`Read`](std::io::Read) instance.
     fn close(self) -> Result<()> {
         self.into_inner().close()
     }
 }
 
 impl<W: Write + Close> Close for BufWriter<W> {
-    /// Consumes and closes a [`BufWriter`](std::io::BufWriter). The
+    /// Consumes and closes a [`BufWriter`](std::io::BufWriter) and its
+    /// contained [`Write`](std::io::Write) instance. The
     /// [`BufWriter`](std::io::BufWriter) is flushed before closing. If
     /// any I/O errors occur, the first such error is returned.
     fn close(self) -> Result<()> {
