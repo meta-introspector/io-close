@@ -12,6 +12,21 @@
 //!
 //! [`close`](Close::close) allows handling I/O errors which might
 //! otherwise be ignored during drop.
+//!
+//! # BufWriter Example
+//!
+//! ```
+//! use std::io::{BufWriter, Result, Write};
+//! use io_close::Close;
+//!
+//! fn main() -> Result<()> {
+//!     let data = "hello world".as_bytes();
+//!     let mut buffer = BufWriter::new(tempfile::tempfile()?);
+//!     buffer.write_all(data)?;
+//!     buffer.close()?;
+//!     Ok(())
+//! }
+//! ```
 
 use std::io::{BufReader, BufWriter, Error, Read, Result, Write};
 #[cfg(unix)]
