@@ -22,7 +22,7 @@
 //! use io_close::Close;
 //!
 //! fn main() -> Result<()> {
-//!     let data = "hello world".as_bytes();
+//!     let data = b"hello world";
 //!     let mut buffer = BufWriter::new(tempfile::tempfile()?);
 //!     buffer.write_all(data)?;
 //!     buffer.close()?; // consume and close buffer and its contained File
