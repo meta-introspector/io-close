@@ -29,7 +29,9 @@
 //! }
 //! ```
 
-use std::io::{BufReader, BufWriter, Chain, Error, LineWriter, Result, Write};
+use std::io::{
+    BufReader, BufWriter, Chain, Error, LineWriter, Result, Take, Write,
+};
 #[cfg(windows)]
 use std::os::windows::{
     io::{IntoRawHandle, IntoRawSocket},
@@ -164,5 +166,13 @@ impl<W: Write + Close> Close for LineWriter<W> {
     /// returned.
     fn close(self) -> Result<()> {
         self.into_inner()?.close()
+    }
+}
+
+impl<T: Close> Close for Take<T> {
+    /// Consumes and closes a [`Take`](std::io::Take), and its
+    /// contained reader.
+    fn close(self) -> Result<()> {
+        self.into_inner().close()
     }
 }
