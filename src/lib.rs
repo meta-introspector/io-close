@@ -29,7 +29,9 @@
 //! }
 //! ```
 
-use std::io::{BufReader, BufWriter, Error, LineWriter, Read, Result, Write};
+use std::io::{
+    BufReader, BufWriter, Chain, Error, LineWriter, Read, Result, Write,
+};
 #[cfg(windows)]
 use std::os::windows::{
     io::{IntoRawHandle, IntoRawSocket},
@@ -143,6 +145,16 @@ impl<W: Write + Close> Close for BufWriter<W> {
     /// any I/O errors occur, the first such error is returned.
     fn close(self) -> Result<()> {
         self.into_inner()?.close()
+    }
+}
+
+impl<T: Read + Close, U: Read + Close> Close for Chain<T, U> {
+    /// Consumes and closes a [`Chain`](std::io::Chain), and its
+    /// contained [`Read`](std::io::Read) instances.
+    fn close(self) -> Result<()> {
+        let (first, second) = self.into_inner();
+        second.close()?;
+        first.close()
     }
 }
 
