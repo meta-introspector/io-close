@@ -33,16 +33,12 @@ use std::io::{
     BufReader, BufWriter, Chain, Error, LineWriter, Result, Take, Write,
 };
 #[cfg(windows)]
-use std::os::windows::{
-    io::{IntoRawHandle, IntoRawSocket},
-    raw::SOCKET,
-};
-#[cfg(unix)]
-use std::{io::ErrorKind, os::unix::io::IntoRawFd};
+use {libc::c_int, std::os::windows::raw::SOCKET};
+
 #[cfg(windows)]
 extern "system" {
-    fn closesocket(socket: SOCKET) -> libc::c_int;
-    fn WSAGetLastError() -> libc::c_int;
+    fn closesocket(socket: SOCKET) -> c_int;
+    fn WSAGetLastError() -> c_int;
 }
 
 /// An extension trait for closing I/O related types containing a
@@ -60,6 +56,8 @@ macro_rules! unix_impl_close_raw_fd {
         impl<$($ty_param),*> Close for $ty {
             /// Consumes and closes a type containing a raw file descriptor.
             fn close(self) -> Result<()> {
+                use std::{io::ErrorKind, os::unix::io::IntoRawFd};
+
                 let fd = self.into_raw_fd();
                 let ret = unsafe { libc::close(fd) };
                 if ret == 0 {
@@ -81,6 +79,8 @@ macro_rules! windows_impl_close_raw_handle {
         impl<$($ty_param),*> Close for $ty {
             /// Consumes and closes a type containing a raw handle.
             fn close(self) -> Result<()> {
+                use std::os::windows::io::IntoRawHandle;
+
                 let handle = self.into_raw_handle();
                 let ret = unsafe { kernel32::CloseHandle(handle) };
                 if ret != 0 { Ok(()) } else { Err(Error::last_os_error()) }
@@ -95,6 +95,8 @@ macro_rules! windows_impl_close_raw_socket {
         impl<$($ty_param),*> Close for $ty {
             /// Consumes and closes a type containing a raw socket.
             fn close(self) -> Result<()> {
+                use std::os::windows::io::IntoRawSocket;
+
                 let socket = self.into_raw_socket();
                 let ret = unsafe { closesocket(socket) };
                 if ret == 0 {
