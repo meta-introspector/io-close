@@ -4,7 +4,7 @@ use std::fs::File;
 use std::io::{Result, Write};
 use std::path::Path;
 
-use super::Close;
+use crate::Close;
 
 /// Write a slice as the entire contents of a file.
 ///
