@@ -29,7 +29,7 @@
 //! }
 //! ```
 
-use std::io::{BufReader, BufWriter, Error, Read, Result, Write};
+use std::io::{BufReader, BufWriter, Error, LineWriter, Read, Result, Write};
 #[cfg(windows)]
 use std::os::windows::{
     io::{IntoRawHandle, IntoRawSocket},
@@ -141,6 +141,17 @@ impl<W: Write + Close> Close for BufWriter<W> {
     /// contained [`Write`](std::io::Write) instance. The
     /// [`BufWriter`](std::io::BufWriter) is flushed before closing. If
     /// any I/O errors occur, the first such error is returned.
+    fn close(self) -> Result<()> {
+        self.into_inner()?.close()
+    }
+}
+
+impl<W: Write + Close> Close for LineWriter<W> {
+    /// Consumes and closes a [`LineWriter`](std::io::LineWriter) and
+    /// its contained [`Write`](std::io::Write) instance. The
+    /// [`LineWriter`](std::io::LineWriter) is flushed before
+    /// closing. If any I/O errors occur, the first such error is
+    /// returned.
     fn close(self) -> Result<()> {
         self.into_inner()?.close()
     }
