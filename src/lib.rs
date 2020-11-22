@@ -1,7 +1,8 @@
-//! An extension trait ([`Close`]) for closing I/O related types such as
-//! [`File`](std::fs::File) and [`BufWriter`](std::io::BufWriter).
-//! Specifically, it is for types containing a resource handle which,
-//! when closed, may return an I/O error.
+//! An extension trait ([`Close`]) for safely closing I/O related types
+//! such as [`File`](std::fs::File) and
+//! [`BufWriter`](std::io::BufWriter).  Specifically, it is for types
+//! containing a resource handle which, when closed, may return an I/O
+//! error.
 //!
 //! Provided implementations are for standard library types which
 //! implement (or contain types which implement):
@@ -43,7 +44,7 @@ extern "system" {
 
 pub mod fs;
 
-/// An extension trait for closing I/O related types containing a
+/// An extension trait for safely closing I/O related types containing a
 /// resource handle which, when closed, may return an I/O error.
 pub trait Close {
     /// Consumes and closes an I/O related type and its contained
