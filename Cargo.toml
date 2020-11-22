@@ -1,6 +1,6 @@
 [package]
 name = "io-close"
-version = "0.1.5"
+version = "0.1.6"
 authors = ["wufz"]
 edition = "2018"
 description = "An extension trait for closing I/O related types such as File and BufWriter."
