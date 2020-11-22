@@ -41,6 +41,8 @@ extern "system" {
     fn WSAGetLastError() -> c_int;
 }
 
+pub mod fs;
+
 /// An extension trait for closing I/O related types containing a
 /// resource handle which, when closed, may return an I/O error.
 pub trait Close {
