@@ -1,8 +1,8 @@
 //! An extension trait ([`Close`]) for safely closing I/O related types
 //! such as [`File`](std::fs::File) and
 //! [`BufWriter`](std::io::BufWriter).  Specifically, it is for types
-//! containing a resource handle which, when closed, may return an I/O
-//! error.
+//! containing a resource handle (such as a file descriptor) which, when
+//! closed, may return an I/O error.
 //!
 //! Provided implementations are for standard library types which
 //! implement (or contain types which implement):
