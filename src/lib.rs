@@ -32,8 +32,7 @@
 
 use std::io::{BufWriter, Error, LineWriter, Result, Write};
 #[cfg(windows)]
-use {libc::c_int, std::os::windows::raw::SOCKET};
-
+use std::os::{raw::c_int, windows::raw::SOCKET};
 #[cfg(windows)]
 extern "system" {
     fn closesocket(socket: SOCKET) -> c_int;
