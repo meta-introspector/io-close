@@ -1,19 +1,25 @@
-//! An extension trait ([`Close`]) for safely closing I/O related types
+//! An extension trait for safely dropping [I/O writers](std::io::Write)
 //! such as [`File`](std::fs::File) and
-//! [`BufWriter`](std::io::BufWriter).  Specifically, it is for types
-//! containing a resource handle (such as a file descriptor) which, when
-//! closed, may return an I/O error.
+//! [`BufWriter`](std::io::BufWriter). Specifically, it is for I/O
+//! writers which contain a resource handle (such as a raw file
+//! descriptor), and where the automatic process of closing this handle
+//! during drop may generate an unseen I/O error. Using this trait
+//! (called [`Close`]) these errors can be seen and dealt with.
 //!
-//! Provided implementations are for standard library types which
-//! implement (or contain types which implement):
+//! In the case of Linux, [the man page for
+//! close(2)](https://linux.die.net/man/2/close) has the following to
+//! say:
 //!
-//! - [`IntoRawFd`](https://doc.rust-lang.org/nightly/std/os/unix/io/trait.IntoRawFd.html) (Unix)
+//! > Not checking the return value of close() is a common but
+//! > nevertheless serious programming error. It is quite possible that
+//! > errors on a previous write(2) operation are first reported at the
+//! > final close(). Not checking the return value when closing the file
+//! > may lead to silent loss of data. This can especially be observed
+//! > with NFS and with disk quota.
 //!
-//! - [`IntoRawHandle`](https://doc.rust-lang.org/nightly/std/os/windows/io/trait.IntoRawHandle.html) or
-//!   [`IntoRawSocket`](https://doc.rust-lang.org/nightly/std/os/windows/io/trait.IntoRawSocket.html) (Windows).
-//!
-//! Using [`Close`] enables the handling or reporting of I/O errors
-//! which might otherwise be ignored during drop.
+//! Provided implementations of [`Close`] are for standard library I/O
+//! writers containing a raw file descriptor (Unix) or a raw handle or
+//! raw socket (Windows).
 //!
 //! # BufWriter example
 //!
@@ -25,7 +31,7 @@
 //!     let data = b"hello world";
 //!     let mut buffer = BufWriter::new(tempfile::tempfile()?);
 //!     buffer.write_all(data)?;
-//!     buffer.close()?; // consume and close buffer and its contained File
+//!     buffer.close()?; // safely drop buffer and its contained File
 //!     Ok(())
 //! }
 //! ```
@@ -41,23 +47,26 @@ extern "system" {
 
 pub mod fs;
 
-/// An extension trait for safely closing I/O related types containing a
-/// resource handle which, when closed, may return an I/O error.
-pub trait Close {
-    /// Consumes and closes an I/O related type and its contained
-    /// resource handle (such as a file descriptor). If any I/O errors
-    /// occur, the first such error is returned.
+/// An extension trait for safely dropping I/O writers containing a
+/// resource handle.
+pub trait Close: Write {
+    /// Drops an I/O writer and closes its contained resource handle
+    /// (such as a raw file descriptor), ensuring any I/O errors
+    /// encountered when closing this handle are noted. The writer is
+    /// flushed before its handle is closed. If any errors occur during
+    /// flushing or closing the first such error is returned.
     fn close(self) -> Result<()>;
 }
 
 macro_rules! unix_impl_close_raw_fd {
-    ($ty:ty $(,$ty_param:ident)*) => {
+    ($ty:ty) => {
         #[cfg(unix)]
-        impl<$($ty_param),*> Close for $ty {
-            /// Consumes and closes a type containing a raw file descriptor.
-            fn close(self) -> Result<()> {
+        impl Close for $ty {
+            /// Drops an I/O writer containing a raw file descriptor.
+            fn close(mut self) -> Result<()> {
                 use std::{io::ErrorKind, os::unix::io::IntoRawFd};
 
+                self.flush()?;
                 let fd = self.into_raw_fd();
                 let rv = unsafe { libc::close(fd) };
                 if rv != -1 {
@@ -74,13 +83,14 @@ macro_rules! unix_impl_close_raw_fd {
 }
 
 macro_rules! windows_impl_close_raw_handle {
-    ($ty:ty $(,$ty_param:ident)*) => {
+    ($ty:ty) => {
         #[cfg(windows)]
-        impl<$($ty_param),*> Close for $ty {
-            /// Consumes and closes a type containing a raw handle.
-            fn close(self) -> Result<()> {
+        impl Close for $ty {
+            /// Drops an I/O writer containing a raw handle.
+            fn close(mut self) -> Result<()> {
                 use std::os::windows::io::IntoRawHandle;
 
+                self.flush()?;
                 let handle = self.into_raw_handle();
                 let rv = unsafe { kernel32::CloseHandle(handle) };
                 if rv != 0 { Ok(()) } else { Err(Error::last_os_error()) }
@@ -90,13 +100,14 @@ macro_rules! windows_impl_close_raw_handle {
 }
 
 macro_rules! windows_impl_close_raw_socket {
-    ($ty:ty $(,$ty_param:ident)*) => {
+    ($ty:ty) => {
         #[cfg(windows)]
-        impl<$($ty_param),*> Close for $ty {
-            /// Consumes and closes a type containing a raw socket.
-            fn close(self) -> Result<()> {
+        impl Close for $ty {
+            /// Drops an I/O writer containing a raw socket.
+            fn close(mut self) -> Result<()> {
                 use std::os::windows::io::IntoRawSocket;
 
+                self.flush()?;
                 let socket = self.into_raw_socket();
                 let rv = unsafe { closesocket(socket) };
                 if rv == 0 {
@@ -110,44 +121,26 @@ macro_rules! windows_impl_close_raw_socket {
 }
 
 unix_impl_close_raw_fd!(std::fs::File);
-unix_impl_close_raw_fd!(std::net::TcpListener);
 unix_impl_close_raw_fd!(std::net::TcpStream);
-unix_impl_close_raw_fd!(std::net::UdpSocket);
-unix_impl_close_raw_fd!(std::os::unix::io::RawFd);
-unix_impl_close_raw_fd!(std::os::unix::net::UnixDatagram);
-unix_impl_close_raw_fd!(std::os::unix::net::UnixListener);
 unix_impl_close_raw_fd!(std::os::unix::net::UnixStream);
-unix_impl_close_raw_fd!(std::process::ChildStderr);
 unix_impl_close_raw_fd!(std::process::ChildStdin);
-unix_impl_close_raw_fd!(std::process::ChildStdout);
 
 windows_impl_close_raw_handle!(std::fs::File);
-windows_impl_close_raw_handle!(std::process::Child);
-windows_impl_close_raw_handle!(std::process::ChildStderr);
 windows_impl_close_raw_handle!(std::process::ChildStdin);
-windows_impl_close_raw_handle!(std::process::ChildStdout);
-windows_impl_close_raw_handle!(std::thread::JoinHandle<T>, T);
 
-windows_impl_close_raw_socket!(std::net::TcpListener);
 windows_impl_close_raw_socket!(std::net::TcpStream);
-windows_impl_close_raw_socket!(std::net::UdpSocket);
 
-impl<W: Write + Close> Close for BufWriter<W> {
-    /// Consumes and closes a [`BufWriter`](std::io::BufWriter) and its
-    /// contained [`Write`](std::io::Write) instance. The
-    /// [`BufWriter`](std::io::BufWriter) is flushed before closing. If
-    /// any I/O errors occur, the first such error is returned.
+impl<W: Close> Close for BufWriter<W> {
+    /// Drops a [`BufWriter`](std::io::BufWriter) containing an I/O
+    /// writer implementing [`Close`].
     fn close(self) -> Result<()> {
         self.into_inner()?.close()
     }
 }
 
-impl<W: Write + Close> Close for LineWriter<W> {
-    /// Consumes and closes a [`LineWriter`](std::io::LineWriter) and
-    /// its contained [`Write`](std::io::Write) instance. The
-    /// [`LineWriter`](std::io::LineWriter) is flushed before
-    /// closing. If any I/O errors occur, the first such error is
-    /// returned.
+impl<W: Close> Close for LineWriter<W> {
+    /// Drops a [`LineWriter`](std::io::LineWriter) containing an I/O
+    /// writer implementing [`Close`].
     fn close(self) -> Result<()> {
         self.into_inner()?.close()
     }
