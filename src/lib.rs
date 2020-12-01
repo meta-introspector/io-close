@@ -59,8 +59,8 @@ macro_rules! unix_impl_close_raw_fd {
                 use std::{io::ErrorKind, os::unix::io::IntoRawFd};
 
                 let fd = self.into_raw_fd();
-                let ret = unsafe { libc::close(fd) };
-                if ret == 0 {
+                let rv = unsafe { libc::close(fd) };
+                if rv != -1 {
                     Ok(())
                 } else {
                     match Error::last_os_error() {
@@ -82,8 +82,8 @@ macro_rules! windows_impl_close_raw_handle {
                 use std::os::windows::io::IntoRawHandle;
 
                 let handle = self.into_raw_handle();
-                let ret = unsafe { kernel32::CloseHandle(handle) };
-                if ret != 0 { Ok(()) } else { Err(Error::last_os_error()) }
+                let rv = unsafe { kernel32::CloseHandle(handle) };
+                if rv != 0 { Ok(()) } else { Err(Error::last_os_error()) }
             }
         }
     };
@@ -98,8 +98,8 @@ macro_rules! windows_impl_close_raw_socket {
                 use std::os::windows::io::IntoRawSocket;
 
                 let socket = self.into_raw_socket();
-                let ret = unsafe { closesocket(socket) };
-                if ret == 0 {
+                let rv = unsafe { closesocket(socket) };
+                if rv == 0 {
                     Ok(())
                 } else {
                     Err(Error::from_raw_os_error(unsafe { WSAGetLastError() }))
