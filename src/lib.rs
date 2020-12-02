@@ -37,13 +37,6 @@
 //! ```
 
 use std::io::{BufWriter, Error, LineWriter, Result, Write};
-#[cfg(windows)]
-use std::os::{raw::c_int, windows::raw::SOCKET};
-#[cfg(windows)]
-extern "system" {
-    fn closesocket(socket: SOCKET) -> c_int;
-    fn WSAGetLastError() -> c_int;
-}
 
 pub mod fs;
 
@@ -89,10 +82,11 @@ macro_rules! windows_impl_close_raw_handle {
             /// Drops an I/O writer containing a raw handle.
             fn close(mut self) -> Result<()> {
                 use std::os::windows::io::IntoRawHandle;
+                use winapi::um::handleapi;
 
                 self.flush()?;
                 let handle = self.into_raw_handle();
-                let rv = unsafe { kernel32::CloseHandle(handle) };
+                let rv = unsafe { handleapi::CloseHandle(handle) };
                 if rv != 0 { Ok(()) } else { Err(Error::last_os_error()) }
             }
         }
@@ -106,14 +100,17 @@ macro_rules! windows_impl_close_raw_socket {
             /// Drops an I/O writer containing a raw socket.
             fn close(mut self) -> Result<()> {
                 use std::os::windows::io::IntoRawSocket;
+                use winapi::um::winsock2::{self, SOCKET};
 
                 self.flush()?;
-                let socket = self.into_raw_socket();
-                let rv = unsafe { closesocket(socket) };
+                let socket = self.into_raw_socket() as SOCKET;
+                let rv = unsafe { winsock2::closesocket(socket) };
                 if rv == 0 {
                     Ok(())
                 } else {
-                    Err(Error::from_raw_os_error(unsafe { WSAGetLastError() }))
+                    Err(Error::from_raw_os_error(unsafe {
+                        winsock2::WSAGetLastError()
+                    }))
                 }
             }
         }
