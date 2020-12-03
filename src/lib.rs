@@ -57,7 +57,8 @@ macro_rules! unix_impl_close_raw_fd {
         impl Close for $ty {
             /// Drops an I/O writer containing a raw file descriptor.
             fn close(mut self) -> Result<()> {
-                use std::{io::ErrorKind, os::unix::io::IntoRawFd};
+                use std::io::ErrorKind;
+                use std::os::unix::io::IntoRawFd;
 
                 self.flush()?;
                 let fd = self.into_raw_fd();
@@ -99,11 +100,12 @@ macro_rules! windows_impl_close_raw_socket {
         impl Close for $ty {
             /// Drops an I/O writer containing a raw socket.
             fn close(mut self) -> Result<()> {
+                use std::convert::TryInto;
                 use std::os::windows::io::IntoRawSocket;
-                use winapi::um::winsock2::{self, SOCKET};
+                use winapi::um::winsock2;
 
                 self.flush()?;
-                let socket = self.into_raw_socket() as SOCKET;
+                let socket = self.into_raw_socket().try_into().unwrap();
                 let rv = unsafe { winsock2::closesocket(socket) };
                 if rv == 0 {
                     Ok(())
