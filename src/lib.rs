@@ -88,7 +88,11 @@ macro_rules! windows_impl_close_raw_handle {
                 self.flush()?;
                 let handle = self.into_raw_handle();
                 let rv = unsafe { handleapi::CloseHandle(handle) };
-                if rv != 0 { Ok(()) } else { Err(Error::last_os_error()) }
+                if rv != 0 {
+                    Ok(())
+                } else {
+                    Err(Error::last_os_error())
+                }
             }
         }
     };
