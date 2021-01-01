@@ -6,7 +6,7 @@
 //! during drop may generate an unseen I/O error. Using this trait
 //! (called [`Close`]) these errors can be seen and dealt with.
 //!
-//! In the case of Linux, [the man page for
+//! In the case of Linux [the man page for
 //! close(2)](https://linux.die.net/man/2/close) has the following to
 //! say:
 //!
@@ -44,10 +44,10 @@ pub mod fs;
 /// resource handle.
 pub trait Close: Write {
     /// Drops an I/O writer and closes its contained resource handle
-    /// (such as a raw file descriptor), ensuring any I/O errors
-    /// encountered when closing this handle are noted. The writer is
-    /// flushed before its handle is closed. If any errors occur during
-    /// flushing or closing the first such error is returned.
+    /// (such as a raw file descriptor), ensuring I/O errors resulting
+    /// from closing this handle are not ignored. The writer is flushed
+    /// before its handle is closed. If any errors occur during flushing
+    /// or closing the first such error is returned.
     fn close(self) -> Result<()>;
 }
 
