@@ -127,9 +127,13 @@ unix_impl_close_raw_fd!(std::fs::File);
 unix_impl_close_raw_fd!(std::net::TcpStream);
 unix_impl_close_raw_fd!(std::os::unix::net::UnixStream);
 unix_impl_close_raw_fd!(std::process::ChildStdin);
+#[cfg(feature = "os_pipe")]
+unix_impl_close_raw_fd!(os_pipe::PipeWriter);
 
 windows_impl_close_raw_handle!(std::fs::File);
 windows_impl_close_raw_handle!(std::process::ChildStdin);
+#[cfg(feature = "os_pipe")]
+windows_impl_close_raw_handle!(os_pipe::PipeWriter);
 
 windows_impl_close_raw_socket!(std::net::TcpStream);
 
