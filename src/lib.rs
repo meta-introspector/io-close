@@ -59,15 +59,17 @@ pub trait Close: Write {
     fn close(self) -> Result<()>;
 }
 
+// MACRO DEFINITIONS
+
 macro_rules! unix_impl_close_raw_fd {
-    ($ty:ty) => {
-        unix_impl_close_raw_fd!($ty, "unix");
+    ($ty:ty, "std" $(,$lt:lifetime)* $(,$id:ident)*) => {
+        unix_impl_close_raw_fd!($ty, "unix" $(,$lt)* $(,$id)*);
     };
-    ($ty:ty, $param:expr) => {
+    ($ty:ty, $ft_os:literal $(,$lt:lifetime)* $(,$id:ident)*) => {
         #[cfg(unix)]
-        #[cfg(any(feature = $param, target_family = $param))]
-        #[cfg_attr(all(docsrs, feature = $param), doc(cfg(feature = $param)))]
-        impl Close for $ty {
+        #[cfg(any(feature = $ft_os, target_family = $ft_os))]
+        #[cfg_attr(all(docsrs, feature = $ft_os), doc(cfg(feature = $ft_os)))]
+        impl<$($lt,)* $($id,)*> Close for $ty {
             /// Drops an I/O writer containing a raw file descriptor.
             fn close(mut self) -> Result<()> {
                 use std::io::ErrorKind;
@@ -90,14 +92,14 @@ macro_rules! unix_impl_close_raw_fd {
 }
 
 macro_rules! windows_impl_close_raw_handle {
-    ($ty:ty) => {
-        windows_impl_close_raw_handle!($ty, "windows");
+    ($ty:ty, "std" $(,$lt:lifetime)* $(,$id:ident)*) => {
+        windows_impl_close_raw_handle!($ty, "windows" $(,$lt)* $(,$id)*);
     };
-    ($ty:ty, $param:expr) => {
+    ($ty:ty, $ft_os:literal $(,$lt:lifetime)* $(,$id:ident)*) => {
         #[cfg(windows)]
-        #[cfg(any(feature = $param, target_family = $param))]
-        #[cfg_attr(all(docsrs, feature = $param), doc(cfg(feature = $param)))]
-        impl Close for $ty {
+        #[cfg(any(feature = $ft_os, target_family = $ft_os))]
+        #[cfg_attr(all(docsrs, feature = $ft_os), doc(cfg(feature = $ft_os)))]
+        impl<$($lt,)* $($id,)*> Close for $ty {
             /// Drops an I/O writer containing a raw handle.
             fn close(mut self) -> Result<()> {
                 use std::os::windows::io::IntoRawHandle;
@@ -117,14 +119,14 @@ macro_rules! windows_impl_close_raw_handle {
 }
 
 macro_rules! windows_impl_close_raw_socket {
-    ($ty:ty) => {
-        windows_impl_close_raw_socket!($ty, "windows");
+    ($ty:ty, "std" $(,$lt:lifetime)* $(,$id:ident)*) => {
+        windows_impl_close_raw_socket!($ty, "windows" $(,$lt)* $(,$id)*);
     };
-    ($ty:ty, $param:expr) => {
+    ($ty:ty, $ft_os:literal $(,$lt:lifetime)* $(,$id:ident)*) => {
         #[cfg(windows)]
-        #[cfg(any(feature = $param, target_family = $param))]
-        #[cfg_attr(all(docsrs, feature = $param), doc(cfg(feature = $param)))]
-        impl Close for $ty {
+        #[cfg(any(feature = $ft_os, target_family = $ft_os))]
+        #[cfg_attr(all(docsrs, feature = $ft_os), doc(cfg(feature = $ft_os)))]
+        impl<$($lt,)* $($id,)*> Close for $ty {
             /// Drops an I/O writer containing a raw socket.
             fn close(mut self) -> Result<()> {
                 use std::convert::TryInto;
@@ -147,8 +149,16 @@ macro_rules! windows_impl_close_raw_socket {
 }
 
 macro_rules! impl_close_no_error_no_flush {
-    ($ty:ty) => {
-        impl Close for $ty {
+    ($ty:ty, "std" $(,$lt:lifetime)* $(,$id:ident)*) => {
+        #[cfg(unix)]
+        impl_close_no_error_no_flush!($ty, "unix" $(,$lt)* $(,$id)*);
+        #[cfg(windows)]
+        impl_close_no_error_no_flush!($ty, "windows" $(,$lt)* $(,$id)*);
+    };
+    ($ty:ty, $ft_os:literal $(,$lt:lifetime)* $(,$id:ident)*) => {
+        #[cfg(any(feature = $ft_os, target_family = $ft_os))]
+        #[cfg_attr(all(docsrs, feature = $ft_os), doc(cfg(feature = $ft_os)))]
+        impl<$($lt,)* $($id,)*> Close for $ty {
             /// Drops an I/O writer for which `close()` never produces
             /// an error, and for which flushing is unnecessary.
             #[inline]
@@ -160,8 +170,16 @@ macro_rules! impl_close_no_error_no_flush {
 }
 
 macro_rules! impl_close_into_inner {
-    ($ty:ty) => {
-        impl<W: Close> Close for $ty {
+    ($ty:ty, "std" $(,$lt:lifetime)* $(,$id:ident)*) => {
+        #[cfg(unix)]
+        impl_close_into_inner!($ty, "unix" $(,$lt)* $(,$id)*);
+        #[cfg(windows)]
+        impl_close_into_inner!($ty, "windows" $(,$lt)* $(,$id)*);
+    };
+    ($ty:ty, $ft_os:literal $(,$lt:lifetime)* $(,$id:ident)*) => {
+        #[cfg(any(feature = $ft_os, target_family = $ft_os))]
+        #[cfg_attr(all(docsrs, feature = $ft_os), doc(cfg(feature = $ft_os)))]
+        impl<$($lt,)* W: Close, $($id,)*> Close for $ty {
             /// Drops an I/O writer which can be unwrapped using
             /// `into_inner()` to return an underlying writer.
             fn close(self) -> Result<()> {
@@ -171,24 +189,36 @@ macro_rules! impl_close_into_inner {
     };
 }
 
-unix_impl_close_raw_fd!(std::fs::File);
-unix_impl_close_raw_fd!(std::net::TcpStream);
-unix_impl_close_raw_fd!(std::os::unix::net::UnixStream);
-unix_impl_close_raw_fd!(std::process::ChildStdin);
+// IMPLEMENTATIONS
+//
+// In the below macro implementations for Close the macro parameters use
+// the following system:
+//
+//     1st paramater: type name
+//     2nd parameter: either "std", or feature name
+//     3rd, 4th, etc. parameters: additional generic arguments for type
+//
+// If the 2nd parameter is a feature name then the implementation will
+// be conditionally compiled only when that feature is present.
+
+unix_impl_close_raw_fd!(std::fs::File, "std");
+unix_impl_close_raw_fd!(std::net::TcpStream, "std");
+unix_impl_close_raw_fd!(std::os::unix::net::UnixStream, "std");
+unix_impl_close_raw_fd!(std::process::ChildStdin, "std");
 unix_impl_close_raw_fd!(os_pipe::PipeWriter, "os_pipe");
 
-windows_impl_close_raw_handle!(std::fs::File);
-windows_impl_close_raw_socket!(std::net::TcpStream);
-windows_impl_close_raw_handle!(std::process::ChildStdin);
+windows_impl_close_raw_handle!(std::fs::File, "std");
+windows_impl_close_raw_socket!(std::net::TcpStream, "std");
+windows_impl_close_raw_handle!(std::process::ChildStdin, "std");
 windows_impl_close_raw_handle!(os_pipe::PipeWriter, "os_pipe");
 
-impl_close_no_error_no_flush!(&mut [u8]);
-impl_close_no_error_no_flush!(std::io::Cursor<&mut Vec<u8>>);
-impl_close_no_error_no_flush!(std::io::Cursor<&mut [u8]>);
-impl_close_no_error_no_flush!(std::io::Cursor<Box<[u8]>>);
-impl_close_no_error_no_flush!(std::io::Cursor<Vec<u8>>);
-impl_close_no_error_no_flush!(std::io::Sink);
-impl_close_no_error_no_flush!(Vec<u8>);
+impl_close_no_error_no_flush!(&mut [u8], "std");
+impl_close_no_error_no_flush!(std::io::Cursor<&mut Vec<u8>>, "std");
+impl_close_no_error_no_flush!(std::io::Cursor<&mut [u8]>, "std");
+impl_close_no_error_no_flush!(std::io::Cursor<Box<[u8]>>, "std");
+impl_close_no_error_no_flush!(std::io::Cursor<Vec<u8>>, "std");
+impl_close_no_error_no_flush!(std::io::Sink, "std");
+impl_close_no_error_no_flush!(Vec<u8>, "std");
 
-impl_close_into_inner!(std::io::BufWriter<W>);
-impl_close_into_inner!(std::io::LineWriter<W>);
+impl_close_into_inner!(std::io::BufWriter<W>, "std");
+impl_close_into_inner!(std::io::LineWriter<W>, "std");
