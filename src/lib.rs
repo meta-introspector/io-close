@@ -173,3 +173,58 @@ impl<W: Close> Close for LineWriter<W> {
         self.into_inner()?.close()
     }
 }
+
+impl<B: Close> Close for Box<B> {
+    #[inline]
+    fn close(self) -> Result<()> {
+        (*self).close()
+    }
+}
+
+impl Close for std::io::Cursor<Vec<u8>> {
+    #[inline]
+    fn close(self) -> Result<()> {
+        // There will never be any errors to report.
+        Ok(())
+    }
+}
+
+impl Close for std::io::Cursor<Box<[u8]>> {
+    #[inline]
+    fn close(self) -> Result<()> {
+        // There will never be any errors to report.
+        Ok(())
+    }
+}
+
+impl Close for std::io::Cursor<&mut Vec<u8>> {
+    #[inline]
+    fn close(self) -> Result<()> {
+        // There will never be any errors to report.
+        Ok(())
+    }
+}
+
+impl Close for std::io::Cursor<&mut [u8]> {
+    #[inline]
+    fn close(self) -> Result<()> {
+        // There will never be any errors to report.
+        Ok(())
+    }
+}
+
+impl Close for Vec<u8> {
+    #[inline]
+    fn close(self) -> Result<()> {
+        // There will never be any errors to report.
+        Ok(())
+    }
+}
+
+impl Close for std::io::Sink {
+    #[inline]
+    fn close(self) -> Result<()> {
+        // There will never be any errors to report.
+        Ok(())
+    }
+}
