@@ -174,13 +174,6 @@ impl<W: Close> Close for LineWriter<W> {
     }
 }
 
-impl<B: Close> Close for Box<B> {
-    #[inline]
-    fn close(self) -> Result<()> {
-        (*self).close()
-    }
-}
-
 impl Close for std::io::Cursor<Vec<u8>> {
     #[inline]
     fn close(self) -> Result<()> {
