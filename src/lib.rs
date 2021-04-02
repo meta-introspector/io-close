@@ -17,7 +17,7 @@
 //! > may lead to silent loss of data. This can especially be observed
 //! > with NFS and with disk quota.
 //!
-//! Provided implementations of [`Close`] are for standard library I/O
+//! Implementations of [`Close`] are provided for standard library I/O
 //! writers containing a raw file descriptor (Unix) or a raw handle or
 //! raw socket (Windows).
 //!
@@ -35,6 +35,13 @@
 //!     Ok(())
 //! }
 //! ```
+//!
+//! # Optional implementations
+//!
+//! Optional implementations of [`Close`] are provided for the following
+//! 3rd party I/O writers, enabled through cargo features:
+//!
+//! - [`os_pipe::PipeWriter`] (feature: `os_pipe`)
 
 use std::io::{BufWriter, Error, LineWriter, Result, Write};
 
