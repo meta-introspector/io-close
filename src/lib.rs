@@ -159,6 +159,18 @@ macro_rules! impl_close_no_error_no_flush {
     };
 }
 
+macro_rules! impl_close_into_inner {
+    ($ty:ty) => {
+        impl<W: Close> Close for $ty {
+            /// Drops an I/O writer which can be unwrapped using
+            /// `into_inner()` to return an underlying writer.
+            fn close(self) -> Result<()> {
+                self.into_inner()?.close()
+            }
+        }
+    };
+}
+
 unix_impl_close_raw_fd!(std::fs::File);
 unix_impl_close_raw_fd!(std::net::TcpStream);
 unix_impl_close_raw_fd!(std::os::unix::net::UnixStream);
@@ -178,18 +190,5 @@ impl_close_no_error_no_flush!(std::io::Cursor<Vec<u8>>);
 impl_close_no_error_no_flush!(std::io::Sink);
 impl_close_no_error_no_flush!(Vec<u8>);
 
-impl<W: Close> Close for std::io::BufWriter<W> {
-    /// Drops a [`BufWriter`](std::io::BufWriter) containing an I/O
-    /// writer implementing [`Close`].
-    fn close(self) -> Result<()> {
-        self.into_inner()?.close()
-    }
-}
-
-impl<W: Close> Close for std::io::LineWriter<W> {
-    /// Drops a [`LineWriter`](std::io::LineWriter) containing an I/O
-    /// writer implementing [`Close`].
-    fn close(self) -> Result<()> {
-        self.into_inner()?.close()
-    }
-}
+impl_close_into_inner!(std::io::BufWriter<W>);
+impl_close_into_inner!(std::io::LineWriter<W>);
