@@ -1,3 +1,5 @@
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
 //! An extension trait for safely dropping [I/O writers](std::io::Write)
 //! such as [`File`](std::fs::File) and
 //! [`BufWriter`](std::io::BufWriter). Specifically, it is for I/O
@@ -60,7 +62,12 @@ pub trait Close: Write {
 
 macro_rules! unix_impl_close_raw_fd {
     ($ty:ty) => {
+        unix_impl_close_raw_fd!($ty, "unix");
+    };
+    ($ty:ty, $param:expr) => {
         #[cfg(unix)]
+        #[cfg(any(feature = $param, target_family = $param))]
+        #[cfg_attr(all(docsrs, feature = $param), doc(cfg(feature = $param)))]
         impl Close for $ty {
             /// Drops an I/O writer containing a raw file descriptor.
             fn close(mut self) -> Result<()> {
@@ -85,7 +92,12 @@ macro_rules! unix_impl_close_raw_fd {
 
 macro_rules! windows_impl_close_raw_handle {
     ($ty:ty) => {
+        windows_impl_close_raw_handle!($ty, "windows");
+    };
+    ($ty:ty, $param:expr) => {
         #[cfg(windows)]
+        #[cfg(any(feature = $param, target_family = $param))]
+        #[cfg_attr(all(docsrs, feature = $param), doc(cfg(feature = $param)))]
         impl Close for $ty {
             /// Drops an I/O writer containing a raw handle.
             fn close(mut self) -> Result<()> {
@@ -107,7 +119,12 @@ macro_rules! windows_impl_close_raw_handle {
 
 macro_rules! windows_impl_close_raw_socket {
     ($ty:ty) => {
+        windows_impl_close_raw_socket!($ty, "windows");
+    };
+    ($ty:ty, $param:expr) => {
         #[cfg(windows)]
+        #[cfg(any(feature = $param, target_family = $param))]
+        #[cfg_attr(all(docsrs, feature = $param), doc(cfg(feature = $param)))]
         impl Close for $ty {
             /// Drops an I/O writer containing a raw socket.
             fn close(mut self) -> Result<()> {
@@ -134,15 +151,12 @@ unix_impl_close_raw_fd!(std::fs::File);
 unix_impl_close_raw_fd!(std::net::TcpStream);
 unix_impl_close_raw_fd!(std::os::unix::net::UnixStream);
 unix_impl_close_raw_fd!(std::process::ChildStdin);
-#[cfg(feature = "os_pipe")]
-unix_impl_close_raw_fd!(os_pipe::PipeWriter);
+unix_impl_close_raw_fd!(os_pipe::PipeWriter, "os_pipe");
 
 windows_impl_close_raw_handle!(std::fs::File);
-windows_impl_close_raw_handle!(std::process::ChildStdin);
-#[cfg(feature = "os_pipe")]
-windows_impl_close_raw_handle!(os_pipe::PipeWriter);
-
 windows_impl_close_raw_socket!(std::net::TcpStream);
+windows_impl_close_raw_handle!(std::process::ChildStdin);
+windows_impl_close_raw_handle!(os_pipe::PipeWriter, "os_pipe");
 
 impl<W: Close> Close for BufWriter<W> {
     /// Drops a [`BufWriter`](std::io::BufWriter) containing an I/O
