@@ -146,7 +146,7 @@ macro_rules! windows_impl_close_raw_socket {
     };
 }
 
-macro_rules! impl_close_no_fail_no_flush {
+macro_rules! impl_close_no_error_no_flush {
     ($ty:ty) => {
         impl Close for $ty {
             /// Drops an I/O writer for which `close()` never produces
@@ -170,13 +170,13 @@ windows_impl_close_raw_socket!(std::net::TcpStream);
 windows_impl_close_raw_handle!(std::process::ChildStdin);
 windows_impl_close_raw_handle!(os_pipe::PipeWriter, "os_pipe");
 
-impl_close_no_fail_no_flush!(&mut [u8]);
-impl_close_no_fail_no_flush!(std::io::Cursor<&mut Vec<u8>>);
-impl_close_no_fail_no_flush!(std::io::Cursor<&mut [u8]>);
-impl_close_no_fail_no_flush!(std::io::Cursor<Box<[u8]>>);
-impl_close_no_fail_no_flush!(std::io::Cursor<Vec<u8>>);
-impl_close_no_fail_no_flush!(std::io::Sink);
-impl_close_no_fail_no_flush!(Vec<u8>);
+impl_close_no_error_no_flush!(&mut [u8]);
+impl_close_no_error_no_flush!(std::io::Cursor<&mut Vec<u8>>);
+impl_close_no_error_no_flush!(std::io::Cursor<&mut [u8]>);
+impl_close_no_error_no_flush!(std::io::Cursor<Box<[u8]>>);
+impl_close_no_error_no_flush!(std::io::Cursor<Vec<u8>>);
+impl_close_no_error_no_flush!(std::io::Sink);
+impl_close_no_error_no_flush!(Vec<u8>);
 
 impl<W: Close> Close for std::io::BufWriter<W> {
     /// Drops a [`BufWriter`](std::io::BufWriter) containing an I/O
