@@ -7,6 +7,10 @@ description = "An extension trait for safely dropping I/O writers such as File a
 license = "MIT OR Apache-2.0"
 repository = "https://gitlab.com/wufz/io-close"
 
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
 [dev-dependencies]
 tempfile = "3.1.0"
 
@@ -19,7 +23,3 @@ libc = "0.2.80"
 
 [target."cfg(windows)".dependencies]
 winapi = { version = "0.3.9", features = ["handleapi", "std", "winsock2"] }
-
-[package.metadata.docs.rs]
-all-features = true
-rustdoc-args = ["--cfg", "docsrs"]
