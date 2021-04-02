@@ -3,7 +3,7 @@
 //! An extension trait for safely dropping [I/O writers](std::io::Write)
 //! such as [`File`](std::fs::File) and
 //! [`BufWriter`](std::io::BufWriter). Specifically, it is for I/O
-//! writers which contain a resource handle (such as a raw file
+//! writers which may contain a resource handle (such as a raw file
 //! descriptor), and where the automatic process of closing this handle
 //! during drop may generate an unseen I/O error. Using this trait
 //! (called [`Close`]) these errors can be seen and dealt with.
@@ -19,9 +19,9 @@
 //! > may lead to silent loss of data. This can especially be observed
 //! > with NFS and with disk quota.
 //!
-//! Implementations of [`Close`] are provided for standard library I/O
-//! writers containing a raw file descriptor (Unix) or a raw handle or
-//! raw socket (Windows).
+//! Implementations of [`Close`] are provided for most standard library
+//! I/O writers and (optionally) for a selection of I/O writers defined
+//! in external crates.
 //!
 //! # BufWriter example
 //!
@@ -41,22 +41,21 @@
 //! # Optional implementations
 //!
 //! Optional implementations of [`Close`] are provided for the following
-//! 3rd party I/O writers, enabled through cargo features:
+//! I/O writers defined in external crates, enabled through cargo features:
 //!
 //! - [`os_pipe::PipeWriter`] (feature: `os_pipe`)
 
-use std::io::{BufWriter, Error, LineWriter, Result, Write};
+use std::io::{Error, Result, Write};
 
 pub mod fs;
 
-/// An extension trait for safely dropping I/O writers containing a
-/// resource handle.
+/// An extension trait for safely dropping I/O writers.
 pub trait Close: Write {
-    /// Drops an I/O writer and closes its contained resource handle
-    /// (such as a raw file descriptor), ensuring I/O errors resulting
-    /// from closing this handle are not ignored. The writer is flushed
-    /// before its handle is closed. If any errors occur during flushing
-    /// or closing the first such error is returned.
+    /// Drops an I/O writer and closes any resource handle contained
+    /// inside (such as a raw file descriptor). Ensures that I/O errors
+    /// resulting from closing a handle are not ignored. The writer is
+    /// flushed before any handle is closed. If any errors occur during
+    /// flushing or closing the first such error is returned.
     fn close(self) -> Result<()>;
 }
 
@@ -147,6 +146,19 @@ macro_rules! windows_impl_close_raw_socket {
     };
 }
 
+macro_rules! impl_close_no_fail_no_flush {
+    ($ty:ty) => {
+        impl Close for $ty {
+            /// Drops an I/O writer for which `close()` never produces
+            /// an error, and for which flushing is unnecessary.
+            #[inline]
+            fn close(self) -> Result<()> {
+                Ok(())
+            }
+        }
+    };
+}
+
 unix_impl_close_raw_fd!(std::fs::File);
 unix_impl_close_raw_fd!(std::net::TcpStream);
 unix_impl_close_raw_fd!(std::os::unix::net::UnixStream);
@@ -158,7 +170,15 @@ windows_impl_close_raw_socket!(std::net::TcpStream);
 windows_impl_close_raw_handle!(std::process::ChildStdin);
 windows_impl_close_raw_handle!(os_pipe::PipeWriter, "os_pipe");
 
-impl<W: Close> Close for BufWriter<W> {
+impl_close_no_fail_no_flush!(&mut [u8]);
+impl_close_no_fail_no_flush!(std::io::Cursor<&mut Vec<u8>>);
+impl_close_no_fail_no_flush!(std::io::Cursor<&mut [u8]>);
+impl_close_no_fail_no_flush!(std::io::Cursor<Box<[u8]>>);
+impl_close_no_fail_no_flush!(std::io::Cursor<Vec<u8>>);
+impl_close_no_fail_no_flush!(std::io::Sink);
+impl_close_no_fail_no_flush!(Vec<u8>);
+
+impl<W: Close> Close for std::io::BufWriter<W> {
     /// Drops a [`BufWriter`](std::io::BufWriter) containing an I/O
     /// writer implementing [`Close`].
     fn close(self) -> Result<()> {
@@ -166,58 +186,10 @@ impl<W: Close> Close for BufWriter<W> {
     }
 }
 
-impl<W: Close> Close for LineWriter<W> {
+impl<W: Close> Close for std::io::LineWriter<W> {
     /// Drops a [`LineWriter`](std::io::LineWriter) containing an I/O
     /// writer implementing [`Close`].
     fn close(self) -> Result<()> {
         self.into_inner()?.close()
-    }
-}
-
-impl Close for std::io::Cursor<Vec<u8>> {
-    #[inline]
-    fn close(self) -> Result<()> {
-        // There will never be any errors to report.
-        Ok(())
-    }
-}
-
-impl Close for std::io::Cursor<Box<[u8]>> {
-    #[inline]
-    fn close(self) -> Result<()> {
-        // There will never be any errors to report.
-        Ok(())
-    }
-}
-
-impl Close for std::io::Cursor<&mut Vec<u8>> {
-    #[inline]
-    fn close(self) -> Result<()> {
-        // There will never be any errors to report.
-        Ok(())
-    }
-}
-
-impl Close for std::io::Cursor<&mut [u8]> {
-    #[inline]
-    fn close(self) -> Result<()> {
-        // There will never be any errors to report.
-        Ok(())
-    }
-}
-
-impl Close for Vec<u8> {
-    #[inline]
-    fn close(self) -> Result<()> {
-        // There will never be any errors to report.
-        Ok(())
-    }
-}
-
-impl Close for std::io::Sink {
-    #[inline]
-    fn close(self) -> Result<()> {
-        // There will never be any errors to report.
-        Ok(())
     }
 }
