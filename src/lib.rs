@@ -196,8 +196,8 @@ macro_rules! impl_close_into_inner {
 // In the below macro implementations for Close the macro parameters use
 // the following system:
 //
-//     1st paramater: type name
-//     2nd parameter: either "std", or feature name
+//     1st paramater: type name being implemented
+//     2nd parameter: either "std", or a feature name
 //     3rd, 4th, etc. parameters: additional generic arguments for type
 //
 // If the 2nd parameter is a feature name then the implementation will
