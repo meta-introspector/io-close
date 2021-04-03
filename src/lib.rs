@@ -65,10 +65,10 @@ macro_rules! unix_impl_close_raw_fd {
     ($ty:ty, "std" $(,$lt:lifetime)* $(,$id:ident)*) => {
         unix_impl_close_raw_fd!($ty, "unix" $(,$lt)* $(,$id)*);
     };
-    ($ty:ty, $ft_os:literal $(,$lt:lifetime)* $(,$id:ident)*) => {
+    ($ty:ty, $ft_fm:literal $(,$lt:lifetime)* $(,$id:ident)*) => {
         #[cfg(unix)]
-        #[cfg(any(feature = $ft_os, target_family = $ft_os))]
-        #[cfg_attr(all(docsrs, feature = $ft_os), doc(cfg(feature = $ft_os)))]
+        #[cfg(any(feature = $ft_fm, target_family = $ft_fm))]
+        #[cfg_attr(all(docsrs, feature = $ft_fm), doc(cfg(feature = $ft_fm)))]
         impl<$($lt,)* $($id,)*> Close for $ty {
             /// Drops an I/O writer containing a raw file descriptor.
             fn close(mut self) -> Result<()> {
@@ -95,10 +95,10 @@ macro_rules! windows_impl_close_raw_handle {
     ($ty:ty, "std" $(,$lt:lifetime)* $(,$id:ident)*) => {
         windows_impl_close_raw_handle!($ty, "windows" $(,$lt)* $(,$id)*);
     };
-    ($ty:ty, $ft_os:literal $(,$lt:lifetime)* $(,$id:ident)*) => {
+    ($ty:ty, $ft_fm:literal $(,$lt:lifetime)* $(,$id:ident)*) => {
         #[cfg(windows)]
-        #[cfg(any(feature = $ft_os, target_family = $ft_os))]
-        #[cfg_attr(all(docsrs, feature = $ft_os), doc(cfg(feature = $ft_os)))]
+        #[cfg(any(feature = $ft_fm, target_family = $ft_fm))]
+        #[cfg_attr(all(docsrs, feature = $ft_fm), doc(cfg(feature = $ft_fm)))]
         impl<$($lt,)* $($id,)*> Close for $ty {
             /// Drops an I/O writer containing a raw handle.
             fn close(mut self) -> Result<()> {
@@ -122,10 +122,10 @@ macro_rules! windows_impl_close_raw_socket {
     ($ty:ty, "std" $(,$lt:lifetime)* $(,$id:ident)*) => {
         windows_impl_close_raw_socket!($ty, "windows" $(,$lt)* $(,$id)*);
     };
-    ($ty:ty, $ft_os:literal $(,$lt:lifetime)* $(,$id:ident)*) => {
+    ($ty:ty, $ft_fm:literal $(,$lt:lifetime)* $(,$id:ident)*) => {
         #[cfg(windows)]
-        #[cfg(any(feature = $ft_os, target_family = $ft_os))]
-        #[cfg_attr(all(docsrs, feature = $ft_os), doc(cfg(feature = $ft_os)))]
+        #[cfg(any(feature = $ft_fm, target_family = $ft_fm))]
+        #[cfg_attr(all(docsrs, feature = $ft_fm), doc(cfg(feature = $ft_fm)))]
         impl<$($lt,)* $($id,)*> Close for $ty {
             /// Drops an I/O writer containing a raw socket.
             fn close(mut self) -> Result<()> {
@@ -155,10 +155,10 @@ macro_rules! impl_close_no_error_no_flush {
         #[cfg(windows)]
         impl_close_no_error_no_flush!($ty, "windows" $(,$lt)* $(,$id)*);
     };
-    ($ty:ty, $ft_os:literal $(,$lt:lifetime)* $(,$id:ident)*) => {
+    ($ty:ty, $ft_fm:literal $(,$lt:lifetime)* $(,$id:ident)*) => {
         #[cfg(any(unix, windows))]
-        #[cfg(any(feature = $ft_os, target_family = $ft_os))]
-        #[cfg_attr(all(docsrs, feature = $ft_os), doc(cfg(feature = $ft_os)))]
+        #[cfg(any(feature = $ft_fm, target_family = $ft_fm))]
+        #[cfg_attr(all(docsrs, feature = $ft_fm), doc(cfg(feature = $ft_fm)))]
         impl<$($lt,)* $($id,)*> Close for $ty {
             /// Drops an I/O writer for which `close()` never produces
             /// an error, and for which flushing is unnecessary.
@@ -177,10 +177,10 @@ macro_rules! impl_close_into_inner {
         #[cfg(windows)]
         impl_close_into_inner!($ty, "windows" $(,$lt)* $(,$id)*);
     };
-    ($ty:ty, $ft_os:literal $(,$lt:lifetime)* $(,$id:ident)*) => {
+    ($ty:ty, $ft_fm:literal $(,$lt:lifetime)* $(,$id:ident)*) => {
         #[cfg(any(unix, windows))]
-        #[cfg(any(feature = $ft_os, target_family = $ft_os))]
-        #[cfg_attr(all(docsrs, feature = $ft_os), doc(cfg(feature = $ft_os)))]
+        #[cfg(any(feature = $ft_fm, target_family = $ft_fm))]
+        #[cfg_attr(all(docsrs, feature = $ft_fm), doc(cfg(feature = $ft_fm)))]
         impl<$($lt,)* W: Close, $($id,)*> Close for $ty {
             /// Drops an I/O writer which can be unwrapped using
             /// `into_inner()` to return an underlying writer.
