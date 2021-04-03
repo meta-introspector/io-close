@@ -156,6 +156,7 @@ macro_rules! impl_close_no_error_no_flush {
         impl_close_no_error_no_flush!($ty, "windows" $(,$lt)* $(,$id)*);
     };
     ($ty:ty, $ft_os:literal $(,$lt:lifetime)* $(,$id:ident)*) => {
+        #[cfg(any(unix, windows))]
         #[cfg(any(feature = $ft_os, target_family = $ft_os))]
         #[cfg_attr(all(docsrs, feature = $ft_os), doc(cfg(feature = $ft_os)))]
         impl<$($lt,)* $($id,)*> Close for $ty {
@@ -177,6 +178,7 @@ macro_rules! impl_close_into_inner {
         impl_close_into_inner!($ty, "windows" $(,$lt)* $(,$id)*);
     };
     ($ty:ty, $ft_os:literal $(,$lt:lifetime)* $(,$id:ident)*) => {
+        #[cfg(any(unix, windows))]
         #[cfg(any(feature = $ft_os, target_family = $ft_os))]
         #[cfg_attr(all(docsrs, feature = $ft_os), doc(cfg(feature = $ft_os)))]
         impl<$($lt,)* W: Close, $($id,)*> Close for $ty {
